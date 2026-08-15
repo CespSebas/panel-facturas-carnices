@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Factura Electrónica</title>
+
+<style>
+
+/* ===== BASE =====
+   wkhtmltopdf usa un motor WebKit muy viejo: NO soporta bien flexbox
+   ni CSS grid. Todo el layout de esta plantilla usa display:table /
+   table-cell y floats, que sí son 100% confiables en ese motor. */
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11px;
+    color: #2b2b2b;
+    margin: 42px;
+    background: #fff;
+    line-height: 1.5;
+    position: relative;
+}
+
+/* ===== MARCA DE AGUA =====
+   Anclada al fondo del documento (no al centro): así nunca queda
+   encima de la tabla de productos ni de los totales, sin importar
+   cuántas líneas tenga la factura. */
+.watermark {
+    position: absolute;
+    bottom: 170px;
+    left: 50%;
+    width: 170px;
+    height: 170px;
+    transform: translateX(-50%);
+    z-index: -1;
+}
+
+.watermark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ===== HEADER ===== */
+.header {
+    display: table;
+    width: 100%;
+    border-bottom: 2px solid #1f1f1f;
+    padding-bottom: 15px;
+}
+
+.header-col {
+    display: table-cell;
+    vertical-align: top;
+}
+
+.header-col.derecha {
+    text-align: right;
+    width: 260px;
+}
+
+.empresa {
+    font-size: 23px;
+    font-weight: 800;
+    color: #b30000;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.info-empresa {
+    font-size: 10px;
+    color: #666;
+    line-height: 1.6;
+}
+
+.factura-box {
+    display: inline-block;
+    text-align: left;
+    line-height: 1.7;
+    border-left: 3px solid #b30000;
+    padding-left: 12px;
+}
+
+.factura-box .titulo {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+    color: #1f1f1f;
+}
+
+.factura-box .clave {
+    margin-top: 8px;
+    font-size: 9px;
+    word-break: break-all;
+    color: #444;
+}
+
+/* ===== EMISOR / RECEPTOR ===== */
+.section {
+    margin-top: 24px;
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.col {
+    display: table-cell;
+    width: 50%;
+    vertical-align: top;
+}
+
+.col.izquierda {
+    padding-right: 10px;
+}
+
+.col.derecha {
+    padding-left: 10px;
+}
+
+.box {
+    border: 1px solid #e5e5e5;
+    padding: 14px;
+    border-radius: 6px;
+    background: #fff;
+    line-height: 1.65;
+}
+
+.box-title {
+    font-weight: 700;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    color: #b30000;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 6px;
+}
+
+/* ===== TABLA DE PRODUCTOS ===== */
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 28px;
+    font-size: 11px;
+}
+
+.tabla th {
+    background: #f4f4f4;
+    color: #1f1f1f;
+    padding: 10px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 2px solid #dcdcdc;
+    text-align: left;
+}
+
+.tabla th.num, .tabla td.num {
+    text-align: right;
+}
+
+.tabla td {
+    padding: 10px;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+}
+
+.tabla tr:nth-child(even) td {
+    background: #fafafa;
+}
+
+/* ===== TOTALES =====
+   Cada renglón es una mini-tabla de 2 celdas: nada de flexbox, para
+   que la etiqueta quede pegada a la izquierda y el monto a la
+   derecha de forma confiable en wkhtmltopdf. */
+.totales {
+    width: 300px;
+    margin-left: auto;
+    margin-top: 26px;
+    background: #f9f9f9;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    padding: 14px 18px;
+}
+
+.totales-fila {
+    display: table;
+    width: 100%;
+    font-size: 12px;
+    padding: 4px 0;
+}
+
+.totales-fila .etiqueta,
+.totales-fila .monto {
+    display: table-cell;
+}
+
+.totales-fila .monto {
+    text-align: right;
+}
+
+.total-final {
+    display: table;
+    width: 100%;
+    font-weight: 700;
+    font-size: 17px;
+    color: #b30000;
+    border-top: 2px solid #1f1f1f;
+    padding-top: 10px;
+    margin-top: 8px;
+}
+
+.total-final .etiqueta,
+.total-final .monto {
+    display: table-cell;
+}
+
+.total-final .monto {
+    text-align: right;
+}
+
+/* ===== OBSERVACIONES ===== */
+.extra {
+    margin-top: 30px;
+    font-size: 10px;
+    border-top: 1px solid #eee;
+    padding-top: 12px;
+}
+
+.extra b {
+    color: #1f1f1f;
+}
+
+/* ===== FOOTER ===== */
+.footer {
+    margin-top: 45px;
+    text-align: center;
+    font-size: 9px;
+    color: #777;
+    border-top: 1px solid #eee;
+    padding-top: 12px;
+    line-height: 1.7;
+}
+
+</style>
+</head>
+<body>
+
+<div class="watermark"><img src="carnicesLogoWatermark.png" alt=""></div>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-col">
+        <div class="empresa">{{emisor_comercial}}</div>
+        <div class="info-empresa">{{emisor_nombre}}</div>
+        <div class="info-empresa">ID: {{emisor_id}}</div>
+        <div class="info-empresa">{{emisor_correo}}</div>
+    </div>
+
+    <div class="header-col derecha">
+        <div class="factura-box">
+            <div class="titulo">FACTURA ELECTRÓNICA</div>
+            <div><b>No:</b> {{numero_consecutivo}}</div>
+            <div><b>Fecha:</b> {{fecha_emision}}</div>
+            <div class="clave"><b>Clave:</b><br>{{clave}}</div>
+        </div>
+    </div>
+</div>
+
+<!-- CLIENTES -->
+<div class="section">
+    <div class="col izquierda">
+        <div class="box">
+            <div class="box-title">EMISOR</div>
+            {{emisor_nombre}}<br>
+            {{emisor_direccion}}<br>
+            {{emisor_correo}}
+        </div>
+    </div>
+
+    <div class="col derecha">
+        <div class="box">
+            <div class="box-title">RECEPTOR</div>
+            {{receptor_nombre}}<br>
+            ID: {{receptor_id}}<br>
+            {{receptor_direccion}}<br>
+            {{receptor_correo}}
+        </div>
+    </div>
+</div>
+
+<!-- DETALLE -->
+<table class="tabla">
+    <thead>
+        <tr>
+            <th>Descripción</th>
+            <th class="num">Cant</th>
+            <th class="num">Precio</th>
+            <th class="num">Subtotal</th>
+            <th class="num">IVA</th>
+            <th class="num">Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{lineas_productos}}
+    </tbody>
+</table>
+
+<!-- TOTALES -->
+<div class="totales">
+    <div class="totales-fila">
+        <span class="etiqueta">Venta Gravada</span>
+        <span class="monto">₡ {{total_gravado}}</span>
+    </div>
+    <div class="totales-fila">
+        <span class="etiqueta">Venta Exenta</span>
+        <span class="monto">₡ {{total_exento}}</span>
+    </div>
+    <div class="totales-fila">
+        <span class="etiqueta">Impuestos</span>
+        <span class="monto">₡ {{total_impuesto}}</span>
+    </div>
+
+    <div class="total-final">
+        <span class="etiqueta">TOTAL</span>
+        <span class="monto">₡ {{total_comprobante}}</span>
+    </div>
+</div>
+
+<!-- OBSERVACIONES -->
+<div class="extra">
+    <b>Observaciones:</b><br>
+    {{otro_texto}}
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+    Documento electrónico válido ante la Dirección General de Tributación<br><br>
+
+    <b>CARNICES</b> - Calidad premium en carnes y embutidos<br>
+    Especialistas en jamones, salchichones y productos de alto valor nutricional<br>
+    ¡Gracias por confiar en nuestra calidad!<br><br>
+
+    Costa Rica
+</div>
+
+</body>
+</html>

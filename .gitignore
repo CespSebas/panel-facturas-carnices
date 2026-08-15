@@ -1,0 +1,25 @@
+# Credenciales reales - nunca subir
+config_correo.json
+
+# Estado local del vigilante de correo
+correo_procesados.json
+
+# Datos reales de clientes: facturas generadas, XML de Hacienda, PDFs
+XML/
+PDF/
+2026/
+Entregables/
+
+# Build / empaquetado
+build/
+dist/
+*.spec
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+
+# IDEs
+.vscode/
+.idea/

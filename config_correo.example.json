@@ -1,0 +1,10 @@
+{
+  "remitente": "tu_correo@gmail.com",
+  "password_app": "app-password-de-gmail",
+  "servidor_smtp": "smtp.gmail.com",
+  "puerto": 587,
+  "nombre_remitente": "Nombre del negocio",
+  "servidor_imap": "imap.gmail.com",
+  "puerto_imap": 993,
+  "remitente_tico_facturas": "notificaciones@hacienda.go.cr"
+}
